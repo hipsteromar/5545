@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>نموذج اختبار - نظام حجز الوحدات (محلي)</title>
+  <style>
+    body{font-family:Tahoma, Arial, sans-serif;background:#f2f2f2;color:#222}
+    .wrap{max-width:980px;margin:30px auto;background:#fff;padding:20px;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+    header{display:flex;align-items:center;gap:12px}
+    h1{margin:0;font-size:20px;color:#c1272d}
+    .row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+    .col{flex:1;min-width:220px}
+    label{display:block;margin-bottom:6px}
+    input[type=text], input[type=password]{width:100%;padding:10px;border:1px solid #ccc;border-radius:4px}
+    .btn{display:inline-block;padding:10px 16px;border-radius:5px;background:#28a745;color:#fff;border:none;cursor:pointer}
+    .btn.secondary{background:#6c757d}
+    .alert{padding:10px;border-radius:4px;margin-top:8px}
+    .alert-danger{background:#f8d7da;color:#842029;border:1px solid #f5c2c7}
+    .alert-success{background:#d1e7dd;color:#0f5132;border:1px solid #badbcc;display:none}
+    .small{font-size:13px;color:#666}
+    footer{margin-top:18px;font-size:13px;color:#666}
+  </style>
+</head>
+<body>
+  <div class="wrap" id="page">
+    <header>
+      <img src="" alt="logo" style="width:64px;height:64px;background:#ddd;border-radius:6px;" />
+      <div>
+        <h1>محاكي نظام حجز الوحدات - نسخة تجريبية محلية</h1>
+        <div class="small">استخدم هذا الملف لاختبار بوت Selenium محلياً</div>
+      </div>
+    </header>
+
+    <!-- Login view -->
+    <section id="loginView">
+      <h2>تسجيل الدخول</h2>
+      <form id="loginForm" onsubmit="return doLogin(event)">
+        <div class="row">
+          <div class="col">
+            <label>الرقم القومي*</label>
+            <input type="text" id="NationalID" name="NationalID" placeholder="أدخل الرقم القومي" />
+          </div>
+          <div class="col">
+            <label>كلمة المرور*</label>
+            <input type="password" id="Password" name="Password" placeholder="كلمة المرور" />
+          </div>
+        </div>
+        <div>
+          <button class="btn" id="loginBtn">دخول</button>
+        </div>
+        <div id="loginError" class="alert alert-danger" style="display:none;margin-top:10px">بيانات الدخول غير صحيحة.</div>
+      </form>
+    </section>
+
+    <!-- Reservation view (hidden until login) -->
+    <section id="reserveView" style="display:none">
+      <h2>حجز وحدة سكنية - صفحة تجريبية</h2>
+      <div id="userInfo" style="margin-bottom:12px">
+        <strong>بطاقة الرقم القومي:</strong> <span id="ui_ssn">-</span> &nbsp; | &nbsp; <strong>اسم مقدم الطلب:</strong> <span id="ui_name">-</span>
+      </div>
+
+      <div id="alerts">
+        <div id="SSNError" class="alert alert-danger" style="display:block">الوحدة السكنية غير متاحة.</div>
+        <div id="SuccessMsg" class="alert alert-success">تم اختيار الوحدة بنجاح.</div>
+      </div>
+
+      <form id="reserveForm" onsubmit="return submitUnit(event)">
+        <input type="hidden" id="PRIMARY_INVESTOR_SSN" name="PRIMARY_INVESTOR_SSN" value="" />
+        <input type="hidden" id="ProjectID" name="ProjectID" value="5002384" />
+        <div class="row">
+          <div class="col">
+            <label>الاعلان</label>
+            <div class="small">سكن لكل المصريين (7) - متوسط الدخل</div>
+            <input type="hidden" id="AdvID" name="AdvID" value="" />
+          </div>
+          <div class="col">
+            <label>المشروع</label>
+            <div class="small">الجيزه/مدينه حدائق 6 أكتوبر</div>
+          </div>
+          <div class="col">
+            <label>كود الوحدة</label>
+            <input id="UNITCODE" name="UNITCODE" type="text" value="" />
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <input type="submit" id="ReservUnitButton" value="اختيار" class="btn" />
+          <button type="button" id="clickAnywhere" class="btn secondary">انقر هنا لإنهاء محاولة</button>
+        </div>
+      </form>
+
+      <div id="Unitdetails" style="margin-top:12px"></div>
+    </section>
+
+    <footer>
+      <div class="small">تعليمات: الحساب التجريبي: <strong>29006070100174</strong> / كلمة السر: <strong>960949</strong>. الكود الصحيح الافتراضي: <strong>72530</strong></div>
+    </footer>
+  </div>
+
+  <script>
+    // إعداد محلي لتجربة البوت
+    const TEST_ACCOUNT = { ssn: '29006070100174', pwd: '960949', name: 'حسام أحمد فؤاد محمد الالفى' };
+    const SUCCESS_CODE = '72530'; // الكود الذي سنعتبره ناجحاً
+
+    function doLogin(e){
+      e.preventDefault();
+      const id = document.getElementById('NationalID').value.trim();
+      const pw = document.getElementById('Password').value.trim();
+      const err = document.getElementById('loginError');
+      if(id === TEST_ACCOUNT.ssn && pw === TEST_ACCOUNT.pwd){
+        // عرض صفحة الحجز
+        document.getElementById('loginView').style.display = 'none';
+        document.getElementById('reserveView').style.display = 'block';
+        document.getElementById('ui_ssn').textContent = TEST_ACCOUNT.ssn;
+        document.getElementById('ui_name').textContent = TEST_ACCOUNT.name;
+        document.getElementById('PRIMARY_INVESTOR_SSN').value = TEST_ACCOUNT.ssn;
+        err.style.display = 'none';
+      } else {
+        err.style.display = 'block';
+      }
+      return false;
+    }
+
+    // محاكاة عملية الحجز: نجعل الكود '72530' فقط ناجح
+    function submitUnit(e){
+      e.preventDefault();
+      const code = (document.getElementById('UNITCODE').value || '').trim();
+      const ssnError = document.getElementById('SSNError');
+      const success = document.getElementById('SuccessMsg');
+      success.style.display = 'none';
+      ssnError.style.display = 'block';
+
+      // simulate server delay
+      setTimeout(()=>{
+        if(code === SUCCESS_CODE){
+          ssnError.style.display = 'none';
+          success.textContent = 'تم اختيار الوحدة بنجاح. الكود: ' + code;
+          success.style.display = 'block';
+        } else {
+          // remain in error state
+          ssnError.textContent = 'الوحدة غير متاحة للكود: ' + code;
+          ssnError.style.display = 'block';
+        }
+      }, 600);
+      return false;
+    }
+
+    // زر جانبي لمحاكاة 'اضغط على جنب' الذي طلبته
+    document.getElementById('clickAnywhere').addEventListener('click', ()=>{
+      // small UI reset
+      document.getElementById('UNITCODE').value = '';
+      document.getElementById('SSNError').textContent = 'الوحدة السكنية غير متاحة.';
+      document.getElementById('SSNError').style.display = 'block';
+      document.getElementById('SuccessMsg').style.display = 'none';
+    });
+
+    // Allow pressing Enter on UNITCODE to submit
+    document.getElementById('UNITCODE').addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Enter'){
+        ev.preventDefault();
+        document.getElementById('ReservUnitButton').click();
+      }
+    });
+  </script>
+</body>
+</html>
